@@ -80,7 +80,7 @@ pub fn scan(path: &Path, progress: &Progress) -> Result<Tree, String> {
     let mft_lcn = le64(&boot, 0x30);
     let cpr = boot[0x40] as i8;
     let rec_size = if cpr > 0 { cpr as u64 * cluster } else { 1u64 << (-(cpr as i32)) } as usize;
-    if cluster == 0 || rec_size < 256 || CHUNK % rec_size != 0 || CHUNK as u64 % cluster != 0 {
+    if cluster == 0 || rec_size < 256 || !CHUNK.is_multiple_of(rec_size) || !(CHUNK as u64).is_multiple_of(cluster) {
         return Err(format!("unsupported NTFS geometry (cluster {cluster}, record {rec_size})"));
     }
 
@@ -177,12 +177,12 @@ pub fn scan(path: &Path, progress: &Progress) -> Result<Tree, String> {
         if rec.flags & F_IN_USE == 0 {
             continue;
         }
-        if let Some((name, parent, rank)) = ext.name {
-            if rank > rec.rank {
-                rec.name = Some(name);
-                rec.parent = parent;
-                rec.rank = rank;
-            }
+        if let Some((name, parent, rank)) = ext.name
+            && rank > rec.rank
+        {
+            rec.name = Some(name);
+            rec.parent = parent;
+            rec.rank = rank;
         }
         if let Some(size) = ext.size {
             rec.size = size;
@@ -335,7 +335,7 @@ fn parse_record(raw: &mut [u8]) -> Option<Parsed> {
 
     let name = best.map(|(start, chars, parent, rank)| {
         let units: Vec<u16> = raw[start..start + chars * 2]
-            .chunks_exact(2)
+            .as_chunks::<2>().0.iter()
             .map(|c| u16::from_le_bytes([c[0], c[1]]))
             .collect();
         (String::from_utf16_lossy(&units).into_boxed_str(), parent, rank)
@@ -381,7 +381,7 @@ struct Stream {
 impl Stream {
     /// Reads stream bytes `[off, off + buf.len())`. Offsets and lengths are cluster aligned.
     fn read_at(&self, vol: &File, off: u64, buf: &mut [u8]) -> std::io::Result<()> {
-        debug_assert!(off % self.cluster == 0);
+        debug_assert!(off.is_multiple_of(self.cluster));
         let mut filled = 0usize;
         for run in &self.runs {
             if filled == buf.len() {
