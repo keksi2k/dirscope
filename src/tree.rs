@@ -66,7 +66,9 @@ impl Tree {
     }
 
     /// Sums file sizes and counts up the tree. Directory values must start at zero
-    /// (files carry their own size/count).
+    /// (files carry their own size/count). Only the MFT reader needs this; the
+    /// directory walk keeps the totals up to date while it runs.
+    #[cfg(any(windows, test))]
     pub fn aggregate(&mut self) {
         for i in (1..self.nodes.len()).rev() {
             let (size, files, dirs, is_dir) = {
