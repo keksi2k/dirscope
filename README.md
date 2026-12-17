@@ -56,8 +56,9 @@ make the scan slower because of lock contention).
 
 ## Download
 
-Windows builds are on the [releases page](https://github.com/keksi2k/dirscope/releases).
-The binary is a single portable `.exe`; no installation needed.
+Prebuilt binaries for Windows (`.exe`) and Linux (`.tar.gz`, x86-64) are on the
+[releases page](https://github.com/keksi2k/dirscope/releases). Each is a single portable
+executable; no installation needed. `SHA256SUMS.txt` lists their checksums.
 
 ## Building
 

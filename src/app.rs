@@ -391,10 +391,10 @@ impl App {
                 ui.selectable_value(&mut self.lang, Lang::En, "EN");
                 ui.separator();
                 if busy {
-                    if ui.button(t.cancel).clicked() {
-                        if let Some(r) = &self.running {
-                            r.progress.cancel.store(true, Ordering::Relaxed);
-                        }
+                    if ui.button(t.cancel).clicked()
+                        && let Some(r) = &self.running
+                    {
+                        r.progress.cancel.store(true, Ordering::Relaxed);
                     }
                 } else {
                     let label = if self.view.is_some() { t.rescan } else { t.scan };
@@ -502,11 +502,11 @@ impl App {
                     ui.separator();
                     ui.colored_label(ui.visuals().warn_fg_color, format!("⚠ {} {}", fmt::count(meta.errors, sep), t.unreadable));
                 }
-                if let Some(why) = &meta.mft_fallback {
-                    if self.elevated || !why.contains("administrator") {
-                        ui.separator();
-                        ui.label(RichText::new(format!("{}: {why}", t.mft_unavailable)).weak());
-                    }
+                if let Some(why) = &meta.mft_fallback
+                    && (self.elevated || !why.contains("administrator"))
+                {
+                    ui.separator();
+                    ui.label(RichText::new(format!("{}: {why}", t.mft_unavailable)).weak());
                 }
             }
         });
